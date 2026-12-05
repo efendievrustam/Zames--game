@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>ЗАМЕС — Alpha 1.0</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18251e;color:white;font:14px system-ui}canvas{display:block;touch-action:none}#hud{position:fixed;top:10px;left:10px;right:10px;pointer-events:none;display:flex;justify-content:space-between}#hud span{background:#17251ddd;padding:9px 12px;border-radius:10px}.controls{position:fixed;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.stick{width:112px;height:112px;border:1px solid #ffffff88;border-radius:50%;background:#17251e99;position:relative;pointer-events:auto;touch-action:none}.knob{position:absolute;width:44px;height:44px;left:33px;top:33px;border-radius:50%;background:#c9e2c7cc}.actions{pointer-events:auto;display:flex;gap:6px;align-items:center}button,select{background:#20382c;color:white;border:1px solid #a9c2a2;border-radius:9px;padding:10px;font-weight:600}#hint{position:fixed;bottom:132px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#17251ecc;padding:7px;border-radius:8px;font-size:11px}
+</style></head><body>
+<div id="hud"><span><b>ЗАМЕС · ALPHA 1.0</b><br><small id="status">Загрузка 3D…</small></span><span id="view">КАМЕРА · WILD RIFT</span></div>
+<div class="controls"><div class="stick" id="move"><div class="knob" id="mk"></div></div><div class="actions"><select id="hero"><option value="human">Человек</option><option value="wolf">Волк</option><option value="bear">Медведь</option><option value="robot">Робот</option></select><button id="switch">FPS</button><button id="jump">Прыжок</button></div><div class="stick" id="look"><div class="knob" id="lk"></div></div></div>
+<div id="hint">Левый круг — движение · правый — обзор</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7ad);scene.fog=new THREE.Fog(0x9bb7ad,45,100);
+const cam=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);scene.add(new THREE.HemisphereLight(0xdcecff,0x40513a,2));const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-20,35,18);sun.castShadow=true;scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});const grass=mat(0x526d49),stone=mat(0x858678),roof=mat(0x554b41),wood=mat(0x604a36);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),grass);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function box(x,y,z,w,h,d,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+for(let x of [-13,0,13])box(x,.05,0,3.8,.1,54,stone);box(0,.08,0,38,.16,3,stone);
+function house(x,z,w,d,h){box(x,h/2,z,w,h,d,stone);box(x,h+.15,z,w+.5,.3,d+.5,roof);box(x,1,z+d/2,1,2,.1,wood)}
+house(-20,-13,6,5,5);house(19,12,7,5,8);house(19,-17,5,4,5);house(-19,15,5,5,5);
+for(let i=0;i<50;i++){let x=Math.sin(i*73)*25,z=Math.cos(i*29)*25;if(Math.abs(x)<4||Math.abs(z)<4)continue;box(x,1.1,z,.3,2.2,.3,wood);for(let j=0;j<3;j++){let t=new THREE.Mesh(new THREE.ConeGeometry(1.5-j*.25,2.5,8),mat(j===1?0x547b4c:0x355d43));t.position.set(x,2+j*1.1,z);t.castShadow=true;scene.add(t)}}
+for(let z of [-20,20])for(let x of [-13,0,13]){let t=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.15,3,10),stone);t.position.set(x,1.5,z);scene.add(t);let r=new THREE.Mesh(new THREE.ConeGeometry(1.3,1.4,8),roof);r.position.set(x,3.7,z);scene.add(r);let g=new THREE.Mesh(new THREE.OctahedronGeometry(.35),mat(0x65d8e6));g.position.set(x,5,z);scene.add(g)}
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,17);let avatar;
+function hero(type){if(avatar)player.remove(avatar);avatar=new THREE.Group();player.add(avatar);let bodyMat=mat(({human:0x3e5960,wolf:0x77786d,bear:0x76553d,robot:0x82999b})[type]);let body=new THREE.Mesh(type==='robot'?new THREE.BoxGeometry(.8,1.1,.5):new THREE.CapsuleGeometry(type==='bear'?.45:.28,type==='bear'?.8:.48,4,8),bodyMat);body.position.y=type==='bear'?1.2:.95;avatar.add(body);let head=new THREE.Mesh(type==='robot'?new THREE.BoxGeometry(.5,.4,.4):new THREE.SphereGeometry(type==='bear'?.32:.19,12,10),bodyMat);head.position.y=type==='bear'?2.05:1.6;avatar.add(head);document.querySelector('#status').textContent=type+' · модель масштаба'}
+hero('human');document.querySelector('#hero').onchange=e=>hero(e.target.value);
+let yaw=0,pitch=.12,mode=false,mx=0,my=0,lx=0,ly=0,jump=0,jy=0;
+function stick(id,kid,cb){let el=document.getElementById(id),kn=document.getElementById(kid),active=false,pid,r;function mv(e){let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.34,len=Math.hypot(dx,dy),s=len>max?max/len:1;kn.style.transform=`translate(${dx*s}px,${dy*s}px)`;cb(dx*s/max,-dy*s/max)}el.onpointerdown=e=>{active=true;pid=e.pointerId;r=el.getBoundingClientRect();el.setPointerCapture(pid);mv(e)};el.onpointermove=e=>{if(active&&e.pointerId===pid)mv(e)};function end(e){if(active&&e.pointerId===pid){active=false;kn.style.transform='';cb(0,0)}}el.onpointerup=end;el.onpointercancel=end}
+stick('move','mk',(x,y)=>{mx=x;my=y});stick('look','lk',(x,y)=>{lx=x;ly=y});
+document.querySelector('#switch').onclick=()=>{mode=!mode;document.querySelector('#view').textContent=mode?'КАМЕРА · ОТ 1-ГО ЛИЦА':'КАМЕРА · WILD RIFT';document.querySelector('#switch').textContent=mode?'MOBA':'FPS'};
+document.querySelector('#jump').onclick=()=>{if(jy===0)jump=5};
+let gems=[];for(let i=0;i<24;i++){let g=new THREE.Mesh(new THREE.OctahedronGeometry(.24),mat([0xf05a50,0x58a9ee,0x67d47d,0xf2cf58,0xb184ee,0xf2f0db][i%6]));g.position.set(Math.sin(i*91)*22,.5,Math.cos(i*41)*22);scene.add(g);gems.push(g)}
+const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);let dt=Math.min(clock.getDelta(),.04);yaw-=lx*dt*2;pitch=Math.max(-.5,Math.min(.6,pitch-ly*dt*1.5));player.position.x=Math.max(-27,Math.min(27,player.position.x+(mx*Math.cos(yaw)-my*Math.sin(yaw))*4*dt));player.position.z=Math.max(-27,Math.min(27,player.position.z+(mx*Math.sin(yaw)+my*Math.cos(yaw))*4*dt));jy+=jump*dt;jump-=13*dt;if(jy<0){jy=0;jump=0}avatar.position.y=jy;avatar.rotation.y=yaw;
+if(mode){cam.position.set(player.position.x,player.position.y+1.6+jy,player.position.z);cam.rotation.order='YXZ';cam.rotation.set(pitch,yaw,0)}else{let target=new THREE.Vector3(player.position.x,1+jy,player.position.z);cam.position.set(target.x+Math.sin(yaw)*14,target.y+10,target.z+Math.cos(yaw)*14);cam.lookAt(target)}
+for(let g of gems){g.rotation.y+=dt*1.4;if(g.visible&&g.position.distanceTo(player.position)<1.2)g.visible=false}
+renderer.render(scene,cam)}
+window.onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};tick();
+</script></body></html>
